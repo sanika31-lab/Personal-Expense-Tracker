@@ -76,3 +76,19 @@ Developed as a learning project to practice full-stack web development.
 ## Author
 
 Sanika
+
+## Screenshots
+
+### Login Page
+![Login Page](screenshots/login.png)
+
+### Registration Page
+![Registration Page](screenshots/register.png)
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Expense Reports
+![Expense Report 1](screenshots/report1.png)
+
+![Expense Report 2](screenshots/report2.png)
