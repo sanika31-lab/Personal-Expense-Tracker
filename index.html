@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PennyTrack | Expense Tracker</title>
+
+    <!-- CSS File -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <span class="brand-icon">₹</span>
+                <h2>PennyTrack</h2>
+            </div>
+
+            <p class="menu-heading">MENU</p>
+
+            <nav>
+                <a href="#" class="nav-link active">▦ Dashboard</a>
+                <a href="#transactions" class="nav-link">⇄ Transactions</a>
+                <a href="#budgets" class="nav-link">▤ Budgets</a>
+                <a href="reports.html" class="nav-link">▥ Reports</a>
+                <a href="#settings" class="nav-link">⚙ Settings</a>
+                <button id="logoutBtn">Logout</button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="avatar">S</div>
+                <div>
+                    <strong>Student User</strong>
+                    <small>Personal Account</small>
+                </div>
+            </div>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Header -->
+            <header class="topbar">
+
+                <div>
+                    <h1>Dashboard</h1>
+                    <p id="welcomeUser"></p>
+                    <p>Welcome back! Here's your financial overview.</p>
+                </div>
+
+                <button class="add-button" id="openModal">
+                    + Add Transaction
+                </button>
+
+            </header>
+
+
+            <!-- Summary Cards -->
+            <section class="summary-grid">
+
+                <div class="summary-card">
+                    <div class="card-top">
+                        <span>Total Income</span>
+                        <span class="card-icon income-icon">↗</span>
+                    </div>
+                    <h2 id="totalIncome">₹15,000</h2>
+                    <p class="positive">Your total income</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="card-top">
+                        <span>Total Expenses</span>
+                        <span class="card-icon expense-icon">↘</span>
+                    </div>
+                    <h2 id="totalExpense">₹6,000</h2>
+                    <p class="negative">Your total spending</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="card-top">
+                        <span>Remaining Balance</span>
+                        <span class="card-icon balance-icon">₹</span>
+                    </div>
+                    <h2 id="remainingBalance">₹9,000</h2>
+                    <p class="positive">Available balance</p>
+                </div>
+
+                <div class="summary-card">
+                    <div class="card-top">
+                        <span>Monthly Budget</span>
+                        <span class="card-icon budget-icon">▤</span>
+                    </div>
+                    <h2 id="monthlyBudget">₹8,000</h2>
+                    <p class="budget-text">Monthly spending limit</p>
+                </div>
+
+            </section>
+
+
+            <!-- Analytics and Budget -->
+            <section class="middle-grid">
+
+                <!-- Dynamic Expense Chart -->
+                <div class="panel" id="reports">
+
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Expense Analytics</h3>
+                            <p>Your spending overview</p>
+                        </div>
+
+                        <span class="month-label">This Month</span>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+
+                </div>
+
+
+                <!-- Budget Panel -->
+                <div class="panel" id="budgets">
+
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Monthly Budget</h3>
+                            <p>Your spending limit</p>
+                        </div>
+                    </div>
+
+                    <h2 class="budget-amount" id="budgetSpent">₹6,000</h2>
+
+                    <p class="muted">of ₹8,000 spent</p>
+
+                    <div class="progress-track">
+                        <div class="progress-fill" id="budgetProgress"></div>
+                    </div>
+
+                    <p class="budget-remaining" id="budgetRemaining">
+                        ₹2,000 remaining
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <!-- Recent Transactions -->
+            <section class="panel transactions-panel" id="transactions">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <h3>Recent Transactions</h3>
+                        <p>Your latest income and expenses</p>
+                    </div>
+
+                    <select id="filterType">
+                        <option value="all">All Transactions</option>
+                        <option value="income">Income</option>
+                        <option value="expense">Expenses</option>
+                    </select>
+
+                </div>
+
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Transaction</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="transactionList">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- Footer -->
+            <footer class="footer" id="settings">
+                © 2026 PennyTrack. Manage your money wisely.
+            </footer>
+
+        </main>
+
+    </div>
+
+
+    <!-- Add Transaction Modal -->
+    <div class="modal" id="transactionModal">
+
+        <div class="modal-content">
+
+            <div class="modal-heading">
+                <h2>Add Transaction</h2>
+
+                <button id="closeModal" class="close-button">
+                    ×
+                </button>
+            </div>
+
+
+            <form id="transactionForm">
+
+                <label>Transaction Name</label>
+
+                <input
+                    type="text"
+                    id="transactionName"
+                    placeholder="e.g. Grocery Shopping"
+                    required
+                >
+
+
+                <label>Amount (₹)</label>
+
+                <input
+                    type="number"
+                    id="transactionAmount"
+                    placeholder="Enter amount"
+                    min="0.01"
+                    step="0.01"
+                    required
+                >
+
+
+                <label>Category</label>
+
+                <select id="transactionCategory" required>
+                    <option value="Food">Food</option>
+                    <option value="Travel">Travel</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Education">Education</option>
+                    <option value="Salary">Salary</option>
+                    <option value="Other">Other</option>
+                </select>
+
+
+                <label>Transaction Type</label>
+
+                <select id="transactionType">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                </select>
+
+
+                <label>Date</label>
+
+                <input
+                    type="date"
+                    id="transactionDate"
+                    required
+                >
+
+
+                <button type="submit" class="submit-button">
+                    Save Transaction
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Our JavaScript File -->
+    <script src="script.js"></script>
+<script>
+    const userId = localStorage.getItem("userId");
+
+    if (!userId) {
+        window.location.href = "login.html";
+    }
+</script>
+</body>
+</html>

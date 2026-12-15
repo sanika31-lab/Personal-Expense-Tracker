@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Reports - PennyTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-container">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-icon">P</span>
+            <h2>PennyTrack</h2>
+        </div>
+
+        <p class="menu-heading">MENU</p>
+
+        <nav>
+            <a href="index.html" class="nav-link">Dashboard</a>
+            <a href="income.html" class="nav-link">Income Settings</a>
+            <a href="reports.html" class="nav-link active">Reports</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="avatar">U</div>
+            <div>
+                <strong id="reportUserName">User</strong>
+                <small>Personal Account</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <div class="topbar">
+            <div>
+                <h1>Expense Reports</h1>
+                <p>View your monthly financial summary.</p>
+            </div>
+            <button class="add-button" id="downloadPdfBtn">
+    Download PDF
+</button>
+            <button class="add-button" id="logoutBtn">
+                Logout
+            </button>
+        </div>
+
+        <div class="summary-grid">
+
+            <div class="summary-card">
+                <div class="card-top">
+                    Total Income
+                    <span class="card-icon income-icon">₹</span>
+                </div>
+                <h2 id="reportIncome">₹0</h2>
+                <p class="positive">Your monthly income</p>
+            </div>
+
+            <div class="summary-card">
+                <div class="card-top">
+                    Total Expenses
+                    <span class="card-icon expense-icon">↓</span>
+                </div>
+                <h2 id="reportExpense">₹0</h2>
+                <p class="negative">Your monthly spending</p>
+            </div>
+
+            <div class="summary-card">
+                <div class="card-top">
+                    Remaining Balance
+                    <span class="card-icon balance-icon">₹</span>
+                </div>
+                <h2 id="reportBalance">₹0</h2>
+                <p class="positive">Available balance</p>
+            </div>
+
+        </div>
+
+        <div class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h3>Category-wise Expenses</h3>
+                    <p>See where your money is being spent.</p>
+                </div>
+                <span class="month-label" id="reportMonth"></span>
+            </div>
+
+            <div id="categoryReport">
+                Loading report...
+            </div>
+            <h3 style="margin-top: 30px;">Monthly Expense Chart</h3>
+
+<div style="height: 300px; margin-top: 20px;">
+    <canvas id="monthlyExpenseChart"></canvas>
+    <h3 style="margin-top: 35px;">Income vs Expenses</h3>
+
+<div style="height: 300px; margin-top: 20px;">
+    <canvas id="incomeExpenseChart"></canvas>
+</div>
+</div>
+        </div>
+
+    </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+    const userId = localStorage.getItem("userId");
+
+    if (!userId) {
+        window.location.href = "login.html";
+    }
+
+    const userName = localStorage.getItem("userName");
+    document.getElementById("reportUserName").textContent =
+        userName || "User";
+
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+            maximumFractionDigits: 2
+        }).format(amount);
+    }
+    let monthlyExpenseChart;
+    let incomeExpenseChart;
+    async function loadReport() {
+        const today = new Date();
+        const month = today.getMonth() + 1;
+        const year = today.getFullYear();
+
+        document.getElementById("reportMonth").textContent =
+            today.toLocaleString("en-IN", {
+                month: "long",
+                year: "numeric"
+            });
+
+        try {
+            const [incomeResponse, transactionResponse] =
+                await Promise.all([
+                    fetch(`/api/income/${userId}/${month}/${year}`),
+                    fetch(`/api/transactions/${userId}`)
+                ]);
+
+            if (!incomeResponse.ok || !transactionResponse.ok) {
+                throw new Error("Unable to load report");
+            }
+
+            const incomeData = await incomeResponse.json();
+            const transactions = await transactionResponse.json();
+
+            const currentMonth =
+                `${year}-${String(month).padStart(2, "0")}`;
+
+            const monthlyTransactions = transactions.filter(item =>
+                item.date.startsWith(currentMonth)
+            );
+
+            const extraIncome = monthlyTransactions
+                .filter(item => item.type === "income")
+                .reduce((sum, item) =>
+                    sum + Number(item.amount), 0);
+
+            const totalIncome =
+                Number(incomeData.amount || 0) + extraIncome;
+
+            const totalExpense = monthlyTransactions
+                .filter(item => item.type === "expense")
+                .reduce((sum, item) =>
+                    sum + Number(item.amount), 0);
+            if (incomeExpenseChart) {
+    incomeExpenseChart.destroy();
+}
+
+incomeExpenseChart = new Chart(
+    document.getElementById("incomeExpenseChart"),
+    {
+        type: "bar",
+        data: {
+            labels: ["Income", "Expenses"],
+            datasets: [{
+                label: "Amount (₹)",
+                data: [totalIncome, totalExpense],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    }
+);        
+
+            document.getElementById("reportIncome").textContent =
+                formatCurrency(totalIncome);
+
+            document.getElementById("reportExpense").textContent =
+                formatCurrency(totalExpense);
+
+            document.getElementById("reportBalance").textContent =
+                formatCurrency(totalIncome - totalExpense);
+
+            const categories = {};
+
+            monthlyTransactions
+                .filter(item => item.type === "expense")
+                .forEach(item => {
+                    categories[item.category] =
+                        (categories[item.category] || 0) +
+                        Number(item.amount);
+                });
+
+            const categoryReport =
+                document.getElementById("categoryReport");
+
+            const entries = Object.entries(categories);
+
+            if (entries.length === 0) {
+                categoryReport.textContent = "No expenses found.";
+                return;
+            }
+
+            categoryReport.innerHTML = "";
+
+            entries.forEach(([category, amount]) => {
+                const paragraph = document.createElement("p");
+                paragraph.textContent =
+                    `${category}: ${formatCurrency(amount)}`;
+                paragraph.style.padding = "12px 0";
+                paragraph.style.borderBottom = "1px solid #edf0f4";
+
+                categoryReport.appendChild(paragraph);
+            });
+            if (monthlyExpenseChart) {
+    monthlyExpenseChart.destroy();
+}
+
+const ctx = document.getElementById("monthlyExpenseChart");
+
+monthlyExpenseChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+        labels: entries.map(([category]) => category),
+        datasets: [{
+            label: "Expenses (₹)",
+            data: entries.map(([, amount]) => amount),
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+
+        } catch (error) {
+            console.error("Report loading error:", error);
+            document.getElementById("categoryReport").textContent =
+                "Unable to load report.";
+        }
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.clear();
+        window.location.href = "login.html";
+    });
+document.getElementById("downloadPdfBtn").addEventListener("click", function () {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.text("PennyTrack", 14, 20);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text("Personal Expense Management System", 14, 27);
+    
+
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    doc.setFont("helvetica", "bold");
+doc.text("Expense Report", 14, 42);
+
+doc.setFont("helvetica", "normal");
+doc.text("Month: " + document.getElementById("reportMonth").textContent, 14, 52);
+    doc.setFont("helvetica", "bold");
+doc.text("Financial Summary", 14, 65);
+
+doc.setFont("helvetica", "normal");
+doc.text("Total Income: " + document.getElementById("reportIncome").textContent.replace("₹", "INR "), 14, 75);
+    doc.text("Total Expenses: " + document.getElementById("reportExpense").textContent.replace("₹", "INR "), 14, 86);
+    doc.text("Remaining Balance: " + document.getElementById("reportBalance").textContent.replace("₹", "INR "), 14, 97);
+
+    doc.setFont("helvetica", "bold");
+doc.text("Category-wise Expenses", 14, 115);
+doc.setFont("helvetica", "normal");
+
+    const categoryText = document
+    .getElementById("categoryReport")
+    .innerText
+    .replace(/₹/g, "INR ");
+
+const categories = doc.splitTextToSize(categoryText, 180);
+
+doc.text(categories, 14, 125);
+
+    doc.save("PennyTrack-Expense-Report.pdf");
+});
+    loadReport();
+</script>
+
+</body>
+</html>
