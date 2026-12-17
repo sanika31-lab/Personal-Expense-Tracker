@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budgets | PennyTrack</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-container">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-icon">P</span>
+            <h2>PennyTrack</h2>
+        </div>
+
+        <p class="menu-heading">MAIN MENU</p>
+
+        <nav>
+            <a href="index.html" class="nav-link">▦ Dashboard</a>
+            <a href="index.html#transactions" class="nav-link">⇄ Transactions</a>
+            <a href="budgets.html" class="nav-link active">▤ Budgets</a>
+            <a href="reports.html" class="nav-link">▥ Reports</a>
+            <a href="income.html" class="nav-link">⚙ Settings</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="avatar">P</div>
+            <div>
+                <strong>PennyTrack</strong>
+                <small>Expense Manager</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content budgets-page">
+
+        <div class="topbar">
+            <div>
+                <h1>Monthly Budget</h1>
+                <p>Plan your spending and manage your money.</p>
+            </div>
+        </div>
+
+        <section class="budget-hero">
+            <p>Your Monthly Spending Limit</p>
+            <h2>₹<span id="totalBudget">0</span></h2>
+            <small>Keep your expenses under control!</small>
+
+            <div class="budget-progress">
+                <div class="budget-progress-fill" id="budgetProgress"></div>
+            </div>
+        </section>
+
+        <section class="budget-overview">
+
+            <div class="budget-stat">
+                <p>Monthly Budget</p>
+                <h3>₹<span id="budgetAmountDisplay">0</span></h3>
+            </div>
+
+            <div class="budget-stat">
+                <p>Total Expenses</p>
+                <h3 class="negative">₹<span id="totalExpenses">0</span></h3>
+            </div>
+
+            <div class="budget-stat">
+                <p>Remaining Budget</p>
+                <h3 class="positive">₹<span id="remainingBudget">0</span></h3>
+            </div>
+
+        </section>
+
+        <section class="budget-form-panel">
+            <h2>Set Your Budget</h2>
+            <p>Enter your monthly spending limit below.</p>
+
+            <label for="budgetAmount">Monthly Budget Amount (₹)</label>
+            <input
+                type="number"
+                id="budgetAmount"
+                placeholder="Enter budget amount"
+                min="1"
+            >
+
+            <button id="saveBudget">Save Budget</button>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        window.location.href = "login.html";
+    }
+</script>
+
+<script src="budgets.js"></script>
+
+</body>
+</html>

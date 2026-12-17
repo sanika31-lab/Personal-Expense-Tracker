@@ -2,6 +2,7 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
+
     const loginForm = document.getElementById("loginForm");
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
@@ -33,19 +34,16 @@ document.addEventListener("DOMContentLoaded", () => {
             loginButton.disabled = true;
             loginButton.textContent = "Logging in...";
 
-            const response = await fetch(
-                "http://localhost:5000/api/auth/login",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        email: email,
-                        password: password
-                    })
-                }
-            );
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email: email,
+                    password: password
+                })
+            });
 
             const data = await response.json();
 
@@ -55,20 +53,34 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            if (!data.userId || !data.name || !data.email) {
+            if (
+                !data.userId ||
+                !data.name ||
+                !data.email ||
+                !data.token ||
+                typeof data.setupCompleted !== "boolean"
+            ) {
                 message.textContent =
                     "Invalid server response. Please try again.";
                 return;
             }
 
+            // Save login details
             localStorage.setItem("userId", data.userId);
             localStorage.setItem("userName", data.name);
             localStorage.setItem("userEmail", data.email);
+            localStorage.setItem("token", data.token);
 
-            window.location.assign("index.html");
+            // Redirect based on setup status
+            if (data.setupCompleted) {
+                window.location.assign("index.html");
+            } else {
+                window.location.assign("income.html");
+            }
 
         } catch (error) {
             console.error("Login error:", error);
+
             message.textContent =
                 "Unable to connect to server. Please try again.";
 

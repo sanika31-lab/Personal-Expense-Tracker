@@ -580,3 +580,133 @@ form select:focus {
     text-decoration: none;
     font-weight: bold;
 }
+
+
+/* Budgets Page Styling */
+
+.budgets-page {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.budgets-page .topbar {
+    margin-bottom: 30px;
+}
+
+.budget-hero {
+    background: linear-gradient(135deg, #17243a, #2d405c);
+    color: white;
+    padding: 30px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 22px rgba(23, 36, 58, 0.12);
+}
+
+.budget-hero p {
+    color: #c5cfdd;
+    margin-bottom: 12px;
+}
+
+.budget-hero h2 {
+    font-size: 36px;
+    margin-bottom: 10px;
+}
+
+.budget-hero small {
+    color: #b8c5d5;
+}
+
+.budget-overview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.budget-stat {
+    background: white;
+    padding: 23px;
+    border: 1px solid #edf0f4;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.03);
+}
+
+.budget-stat p {
+    color: #8994a6;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.budget-stat h3 {
+    font-size: 25px;
+}
+
+.budget-form-panel {
+    background: white;
+    padding: 27px;
+    border: 1px solid #edf0f4;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.03);
+}
+
+.budget-form-panel h2 {
+    margin-bottom: 8px;
+}
+
+.budget-form-panel p {
+    color: #8994a6;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.budget-form-panel input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #dce2e9;
+    border-radius: 8px;
+    margin: 10px 0 18px;
+    outline: none;
+}
+
+.budget-form-panel input:focus {
+    border-color: #16a36a;
+}
+
+.budget-form-panel button {
+    background: #16a36a;
+    color: white;
+    border: none;
+    padding: 13px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.budget-form-panel button:hover {
+    background: #118353;
+}
+
+.budget-progress {
+    height: 11px;
+    background: #e9edf1;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 20px;
+}
+
+.budget-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #16a36a;
+    border-radius: 20px;
+}
+
+@media (max-width: 650px) {
+    .budget-overview {
+        grid-template-columns: 1fr;
+    }
+
+    .budget-hero h2 {
+        font-size: 29px;
+    }
+}

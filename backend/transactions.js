@@ -1,13 +1,14 @@
 
 const express = require("express");
+console.log("TRANSACTIONS FILE LOADED");
 const db = require("./database");
-
+const verifyToken = require("./middleware");
 const router = express.Router();
 
 // Add new transaction
-router.post("/add", (req, res) => {
-    const { userId, name, category, amount, type, date } = req.body;
-
+router.post("/add", verifyToken, (req, res) => {
+    const { name, category, amount, type, date } = req.body;
+const userId = req.userId;
     if (!userId || !name || !category || !amount || !type || !date) {
         return res.status(400).json({
             message: "Please fill all transaction fields"
@@ -48,8 +49,8 @@ router.post("/add", (req, res) => {
 });
 
 // Get user's transactions
-router.get("/:userId", (req, res) => {
-    const { userId } = req.params;
+router.get("/", verifyToken, (req, res) => {
+    const userId = req.userId;
 
     db.all(
         `SELECT * FROM transactions
@@ -70,8 +71,9 @@ router.get("/:userId", (req, res) => {
 });
 
 // Delete user's transaction
-router.delete("/:id/:userId", (req, res) => {
-    const { id, userId } = req.params;
+router.delete("/:id", verifyToken, (req, res) => {
+    const { id } = req.params;
+const userId = req.userId;
 
     db.run(
         `DELETE FROM transactions

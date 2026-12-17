@@ -37,6 +37,24 @@ db.run(`
         UNIQUE(user_id, month, year)
     )
 `);
+
+// Add separate salary and other_income columns safely
+db.all("PRAGMA table_info(incomes)", (error, columns) => {
+    if (error) {
+        console.error("Income table check failed:", error.message);
+        return;
+    }
+
+    const existingColumns = columns.map(column => column.name);
+
+    if (!existingColumns.includes("salary")) {
+        db.run("ALTER TABLE incomes ADD COLUMN salary REAL DEFAULT 0");
+    }
+
+    if (!existingColumns.includes("other_income")) {
+        db.run("ALTER TABLE incomes ADD COLUMN other_income REAL DEFAULT 0");
+    }
+});
 // Create budgets table
 db.run(`
     CREATE TABLE IF NOT EXISTS budgets (

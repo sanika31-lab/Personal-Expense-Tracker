@@ -3,3 +3,5 @@ backend/node_modules/
 .env
 backend/.env
 backend/expense_tracker.db
+backend/server-error.txt
+backend/server-log.txt

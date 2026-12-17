@@ -108,12 +108,17 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script>
-    const userId = localStorage.getItem("userId");
 
-    if (!userId) {
+<script>
+    const token = localStorage.getItem("token");
+
+    if (!token) {
         window.location.href = "login.html";
     }
+
+    const authHeaders = {
+        "Authorization": "Bearer " + token
+    };
 
     const userName = localStorage.getItem("userName");
     document.getElementById("reportUserName").textContent =
@@ -126,8 +131,10 @@
             maximumFractionDigits: 2
         }).format(amount);
     }
+
     let monthlyExpenseChart;
     let incomeExpenseChart;
+
     async function loadReport() {
         const today = new Date();
         const month = today.getMonth() + 1;
@@ -142,9 +149,20 @@
         try {
             const [incomeResponse, transactionResponse] =
                 await Promise.all([
-                    fetch(`/api/income/${userId}/${month}/${year}`),
-                    fetch(`/api/transactions/${userId}`)
+                    fetch(`/api/income/${month}/${year}`, {
+                        headers: authHeaders
+                    }),
+                    fetch("/api/transactions/", {
+                        headers: authHeaders
+                    })
                 ]);
+
+            if (incomeResponse.status === 401 ||
+                transactionResponse.status === 401) {
+                localStorage.clear();
+                window.location.href = "login.html";
+                return;
+            }
 
             if (!incomeResponse.ok || !transactionResponse.ok) {
                 throw new Error("Unable to load report");
@@ -172,28 +190,29 @@
                 .filter(item => item.type === "expense")
                 .reduce((sum, item) =>
                     sum + Number(item.amount), 0);
-            if (incomeExpenseChart) {
-    incomeExpenseChart.destroy();
-}
 
-incomeExpenseChart = new Chart(
-    document.getElementById("incomeExpenseChart"),
-    {
-        type: "bar",
-        data: {
-            labels: ["Income", "Expenses"],
-            datasets: [{
-                label: "Amount (₹)",
-                data: [totalIncome, totalExpense],
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    }
-);        
+            if (incomeExpenseChart) {
+                incomeExpenseChart.destroy();
+            }
+
+            incomeExpenseChart = new Chart(
+                document.getElementById("incomeExpenseChart"),
+                {
+                    type: "bar",
+                    data: {
+                        labels: ["Income", "Expenses"],
+                        datasets: [{
+                            label: "Amount (₹)",
+                            data: [totalIncome, totalExpense],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                }
+            );
 
             document.getElementById("reportIncome").textContent =
                 formatCurrency(totalIncome);
@@ -221,6 +240,11 @@ incomeExpenseChart = new Chart(
 
             if (entries.length === 0) {
                 categoryReport.textContent = "No expenses found.";
+
+                if (monthlyExpenseChart) {
+                    monthlyExpenseChart.destroy();
+                    monthlyExpenseChart = null;
+                }
                 return;
             }
 
@@ -235,27 +259,28 @@ incomeExpenseChart = new Chart(
 
                 categoryReport.appendChild(paragraph);
             });
+
             if (monthlyExpenseChart) {
-    monthlyExpenseChart.destroy();
-}
+                monthlyExpenseChart.destroy();
+            }
 
-const ctx = document.getElementById("monthlyExpenseChart");
+            const ctx = document.getElementById("monthlyExpenseChart");
 
-monthlyExpenseChart = new Chart(ctx, {
-    type: "bar",
-    data: {
-        labels: entries.map(([category]) => category),
-        datasets: [{
-            label: "Expenses (₹)",
-            data: entries.map(([, amount]) => amount),
-            borderWidth: 1
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false
-    }
-});
+            monthlyExpenseChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: entries.map(([category]) => category),
+                    datasets: [{
+                        label: "Expenses (₹)",
+                        data: entries.map(([, amount]) => amount),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
 
         } catch (error) {
             console.error("Report loading error:", error);
@@ -268,48 +293,51 @@ monthlyExpenseChart = new Chart(ctx, {
         localStorage.clear();
         window.location.href = "login.html";
     });
-document.getElementById("downloadPdfBtn").addEventListener("click", function () {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
 
-    doc.setFontSize(18);
-    doc.setFont("helvetica", "bold");
-    doc.text("PennyTrack", 14, 20);
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.text("Personal Expense Management System", 14, 27);
-    
+    document.getElementById("downloadPdfBtn").addEventListener("click", function () {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
 
-    doc.setFontSize(12);
-    doc.setFont("helvetica", "normal");
-    doc.setFont("helvetica", "bold");
-doc.text("Expense Report", 14, 42);
+        doc.setFontSize(18);
+        doc.setFont("helvetica", "bold");
+        doc.text("PennyTrack", 14, 20);
 
-doc.setFont("helvetica", "normal");
-doc.text("Month: " + document.getElementById("reportMonth").textContent, 14, 52);
-    doc.setFont("helvetica", "bold");
-doc.text("Financial Summary", 14, 65);
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        doc.text("Personal Expense Management System", 14, 27);
 
-doc.setFont("helvetica", "normal");
-doc.text("Total Income: " + document.getElementById("reportIncome").textContent.replace("₹", "INR "), 14, 75);
-    doc.text("Total Expenses: " + document.getElementById("reportExpense").textContent.replace("₹", "INR "), 14, 86);
-    doc.text("Remaining Balance: " + document.getElementById("reportBalance").textContent.replace("₹", "INR "), 14, 97);
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "bold");
+        doc.text("Expense Report", 14, 42);
 
-    doc.setFont("helvetica", "bold");
-doc.text("Category-wise Expenses", 14, 115);
-doc.setFont("helvetica", "normal");
+        doc.setFont("helvetica", "normal");
+        doc.text("Month: " + document.getElementById("reportMonth").textContent, 14, 52);
 
-    const categoryText = document
-    .getElementById("categoryReport")
-    .innerText
-    .replace(/₹/g, "INR ");
+        doc.setFont("helvetica", "bold");
+        doc.text("Financial Summary", 14, 65);
 
-const categories = doc.splitTextToSize(categoryText, 180);
+        doc.setFont("helvetica", "normal");
+        doc.text("Total Income: " + document.getElementById("reportIncome").textContent.replace("₹", "INR "), 14, 75);
+        doc.text("Total Expenses: " + document.getElementById("reportExpense").textContent.replace("₹", "INR "), 14, 86);
+        doc.text("Remaining Balance: " + document.getElementById("reportBalance").textContent.replace("₹", "INR "), 14, 97);
 
-doc.text(categories, 14, 125);
+        doc.setFont("helvetica", "bold");
+        doc.text("Category-wise Expenses", 14, 115);
 
-    doc.save("PennyTrack-Expense-Report.pdf");
-});
+        doc.setFont("helvetica", "normal");
+
+        const categoryText = document
+            .getElementById("categoryReport")
+            .innerText
+            .replace(/₹/g, "INR ");
+
+        const categories = doc.splitTextToSize(categoryText, 180);
+
+        doc.text(categories, 14, 125);
+
+        doc.save("PennyTrack-Expense-Report.pdf");
+    });
+
     loadReport();
 </script>
 

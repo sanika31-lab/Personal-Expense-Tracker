@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Income Settings | Personal Expense Tracker</title>
+    <title>Income Settings | PennyTrack</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,14 +13,14 @@
         <div class="auth-card">
 
             <h1>Income Settings</h1>
-            <p>Set up your monthly financial details.</p>
+            <p>Set up or update your monthly financial details.</p>
 
             <form id="incomeForm">
 
                 <label for="salary">Monthly Salary (₹)</label>
                 <input type="number" id="salary"
                        placeholder="Enter your monthly salary"
-                       min="0" step="0.01" required>
+                       min="0.01" step="0.01" required>
 
                 <label for="otherIncome">Other Monthly Income (₹)</label>
                 <input type="number" id="otherIncome"
@@ -30,9 +30,11 @@
                 <label for="budget">Monthly Expense Budget (₹)</label>
                 <input type="number" id="budget"
                        placeholder="Enter your monthly budget"
-                       min="0" step="0.01" required>
+                       min="0.01" step="0.01" required>
 
-                <button type="submit">Save Income Settings</button>
+                <button type="submit" id="saveButton">
+                    Save Income Settings
+                </button>
 
             </form>
 
@@ -43,62 +45,118 @@
         </div>
     </div>
 
-    
-
 <script>
-    document.getElementById("incomeForm")
-    .addEventListener("submit", async function(event) {
+document.addEventListener("DOMContentLoaded", async () => {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Please login first.");
+        window.location.href = "login.html";
+        return;
+    }
+
+    const salaryInput = document.getElementById("salary");
+    const otherIncomeInput = document.getElementById("otherIncome");
+    const budgetInput = document.getElementById("budget");
+    const incomeForm = document.getElementById("incomeForm");
+    const saveButton = document.getElementById("saveButton");
+
+    const today = new Date();
+
+    const month = today.getMonth() + 1;
+    const year = today.getFullYear();
+
+    const headers = {
+        "Authorization": "Bearer " + token
+    };
+
+    // Load previously saved income and budget
+    async function loadSettings() {
+        try {
+            const [incomeResponse, budgetResponse] = await Promise.all([
+                fetch(`/api/income/${month}/${year}`, { headers }),
+                fetch(`/api/income/budget/${month}/${year}`, { headers })
+            ]);
+
+            if (!incomeResponse.ok || !budgetResponse.ok) {
+                throw new Error("Unable to load saved settings.");
+            }
+
+            const incomeData = await incomeResponse.json();
+            const budgetData = await budgetResponse.json();
+
+            salaryInput.value = incomeData.salary || "";
+            otherIncomeInput.value =
+                incomeData.other_income ?? 0;
+
+            budgetInput.value = budgetData.amount || "";
+
+        } catch (error) {
+            console.error("Settings loading error:", error);
+            alert("Unable to load saved settings. Please try again.");
+        }
+    }
+
+    await loadSettings();
+
+    // Save or update income and budget
+    incomeForm.addEventListener("submit", async function(event) {
 
         event.preventDefault();
 
-        const salary = Number(document.getElementById("salary").value);
-        const otherIncome = Number(document.getElementById("otherIncome").value);
-        const budget = Number(document.getElementById("budget").value);
+        const salary = Number(salaryInput.value);
+        const otherIncome = Number(otherIncomeInput.value);
+        const budget = Number(budgetInput.value);
 
-        if (salary <= 0 || otherIncome < 0 || budget <= 0) {
+        if (
+            !Number.isFinite(salary) ||
+            !Number.isFinite(otherIncome) ||
+            !Number.isFinite(budget) ||
+            salary <= 0 ||
+            otherIncome < 0 ||
+            budget <= 0
+        ) {
             alert("Please enter valid income and budget amounts.");
             return;
         }
 
-        const userId = localStorage.getItem("userId");
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
 
-        if (!userId) {
-            alert("Please login first.");
-            window.location.href = "login.html";
-            return;
-        }
-
-        const totalIncome = salary + otherIncome;
-        const today = new Date();
-
-        const commonData = {
-            userId: Number(userId),
-            month: today.getMonth() + 1,
-            year: today.getFullYear()
-        };
+        const commonData = { month, year };
 
         try {
+
             // Save income
             const incomeResponse = await fetch("/api/income/add", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
                 body: JSON.stringify({
                     ...commonData,
-                    amount: totalIncome
+                    salary,
+                    otherIncome
                 })
             });
 
             const incomeData = await incomeResponse.json();
 
             if (!incomeResponse.ok) {
-                alert(incomeData.message || "Unable to save income.");
-                return;
+                throw new Error(
+                    incomeData.message || "Unable to save income."
+                );
             }
 
             // Save budget
             const budgetResponse = await fetch("/api/income/budget", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
                 body: JSON.stringify({
                     ...commonData,
                     amount: budget
@@ -108,20 +166,27 @@
             const budgetData = await budgetResponse.json();
 
             if (!budgetResponse.ok) {
-                alert("Income saved, but budget was not saved: " +
-                    (budgetData.message || "Please try again."));
-                return;
+                throw new Error(
+                    budgetData.message || "Unable to save budget."
+                );
             }
 
             alert("Income and monthly budget saved successfully!");
 
+            window.location.href = "index.html";
+
         } catch (error) {
             console.error("Settings save error:", error);
-            alert("Server connection failed.");
+            alert(error.message || "Server connection failed.");
+
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = "Save Income Settings";
         }
     });
-</script>
 
+});
+</script>
 
 </body>
 </html>

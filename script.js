@@ -5,7 +5,6 @@
 
 let monthlyBudget = 8000;
 let databaseMonthlyIncome = 0;
-
 let transactions = [];
 
 
@@ -60,7 +59,6 @@ function formatCurrency(amount) {
 // ======================================
 
 function getCurrentMonth() {
-
     const today = new Date();
 
     const year = today.getFullYear();
@@ -78,7 +76,6 @@ function getCurrentMonth() {
 // ======================================
 
 function updateExpenseChart() {
-
     const chartCanvas =
         document.getElementById("expenseChart");
 
@@ -96,30 +93,24 @@ function updateExpenseChart() {
 
     const currentMonth = getCurrentMonth();
 
-    // Get current month's expenses
     const monthlyExpenses = transactions.filter(item =>
         item.type === "expense" &&
         item.date.startsWith(currentMonth)
     );
 
-    // Calculate category-wise expenses
     const categoryTotals = {};
 
     monthlyExpenses.forEach(item => {
-
         if (!categoryTotals[item.category]) {
             categoryTotals[item.category] = 0;
         }
 
         categoryTotals[item.category] += item.amount;
-
     });
 
     const categories = Object.keys(categoryTotals);
-
     const amounts = Object.values(categoryTotals);
 
-    // Display a zero-value chart when no expenses exist
     const chartLabels = categories.length > 0
         ? categories
         : ["No expenses"];
@@ -128,11 +119,8 @@ function updateExpenseChart() {
         ? amounts
         : [0];
 
-    // Create chart if it does not exist
     if (expenseChart === null) {
-
         expenseChart = new Chart(chartCanvas, {
-
             type: "bar",
 
             data: {
@@ -157,13 +145,10 @@ function updateExpenseChart() {
             },
 
             options: {
-
                 responsive: true,
-
                 maintainAspectRatio: false,
 
                 plugins: {
-
                     legend: {
                         display: false
                     },
@@ -180,7 +165,6 @@ function updateExpenseChart() {
                 },
 
                 scales: {
-
                     y: {
                         beginAtZero: true,
 
@@ -196,24 +180,15 @@ function updateExpenseChart() {
                             display: false
                         }
                     }
-
                 }
-
             }
-
         });
 
     } else {
-
-        // Update existing chart
         expenseChart.data.labels = chartLabels;
-
         expenseChart.data.datasets[0].data = chartData;
-
         expenseChart.update();
-
     }
-
 }
 
 
@@ -222,7 +197,6 @@ function updateExpenseChart() {
 // ======================================
 
 function updateDashboard() {
-
     const currentMonth = getCurrentMonth();
 
     const monthlyTransactions = transactions.filter(
@@ -231,9 +205,9 @@ function updateDashboard() {
     );
 
     const totalIncome = databaseMonthlyIncome +
-    monthlyTransactions
-        .filter(item => item.type === "income")
-        .reduce((sum, item) => sum + item.amount, 0);
+        monthlyTransactions
+            .filter(item => item.type === "income")
+            .reduce((sum, item) => sum + item.amount, 0);
 
     const totalExpense = monthlyTransactions
         .filter(item => item.type === "expense")
@@ -249,9 +223,6 @@ function updateDashboard() {
 
     remainingBalanceElement.textContent =
         formatCurrency(balance);
-
-
-    // Update budget information
 
     document.getElementById("monthlyBudget").textContent =
         formatCurrency(monthlyBudget);
@@ -280,16 +251,12 @@ function updateDashboard() {
         progress > 100 ? "#e45c4c" : "#16a36a";
 
     if (remainingBudget < 0) {
-
         document.getElementById("budgetRemaining").textContent =
             formatCurrency(Math.abs(remainingBudget)) +
             " over budget";
-
     }
 
-    // Update the chart whenever dashboard updates
     updateExpenseChart();
-
 }
 
 
@@ -298,7 +265,6 @@ function updateDashboard() {
 // ======================================
 
 function displayTransactions() {
-
     const selectedType = filterType.value;
 
     const filteredTransactions = transactions
@@ -311,7 +277,6 @@ function displayTransactions() {
     transactionList.innerHTML = "";
 
     if (filteredTransactions.length === 0) {
-
         transactionList.innerHTML = `
             <tr>
                 <td colspan="5" style="text-align:center;">
@@ -324,7 +289,6 @@ function displayTransactions() {
     }
 
     filteredTransactions.forEach(item => {
-
         const row = document.createElement("tr");
 
         const amountClass =
@@ -355,9 +319,7 @@ function displayTransactions() {
         `;
 
         transactionList.appendChild(row);
-
     });
-
 }
 
 
@@ -366,7 +328,6 @@ function displayTransactions() {
 // ======================================
 
 function escapeHTML(value) {
-
     return String(value).replace(/[&<>"']/g, character => ({
         "&": "&amp;",
         "<": "&lt;",
@@ -374,7 +335,6 @@ function escapeHTML(value) {
         '"': "&quot;",
         "'": "&#039;"
     })[character]);
-
 }
 
 
@@ -382,12 +342,7 @@ function escapeHTML(value) {
 // 10. ADD NEW TRANSACTION
 // ======================================
 
-// ======================================
-// 10. ADD NEW TRANSACTION
-// ======================================
-
 transactionForm.addEventListener("submit", async function(event) {
-
     event.preventDefault();
 
     const name =
@@ -406,9 +361,9 @@ transactionForm.addEventListener("submit", async function(event) {
     const date =
         document.getElementById("transactionDate").value;
 
-    const userId = localStorage.getItem("userId");
+    const token = localStorage.getItem("token");
 
-    if (!userId) {
+    if (!token) {
         alert("Please login first.");
         window.location.href = "login.html";
         return;
@@ -420,14 +375,15 @@ transactionForm.addEventListener("submit", async function(event) {
     }
 
     try {
-
         const response = await fetch("/api/transactions/add", {
             method: "POST",
+
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
             },
+
             body: JSON.stringify({
-                userId: Number(userId),
                 name,
                 category,
                 amount,
@@ -455,25 +411,26 @@ transactionForm.addEventListener("submit", async function(event) {
         console.error("Add transaction error:", error);
         alert("Server connection failed.");
     }
-
 });
 
-// ======================================
-// 11. DELETE TRANSACTION
-// ======================================
 
 // ======================================
 // 11. DELETE TRANSACTION
 // ======================================
 
 transactionList.addEventListener("click", async function(event) {
-
     if (!event.target.classList.contains("delete-button")) {
         return;
     }
 
     const transactionId = Number(event.target.dataset.id);
-    const userId = localStorage.getItem("userId");
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        alert("Please login first.");
+        window.location.href = "login.html";
+        return;
+    }
 
     const confirmed = confirm(
         "Are you sure you want to delete this transaction?"
@@ -482,11 +439,14 @@ transactionList.addEventListener("click", async function(event) {
     if (!confirmed) return;
 
     try {
-
         const response = await fetch(
-            `/api/transactions/${transactionId}/${userId}`,
+            `/api/transactions/${transactionId}`,
             {
-                method: "DELETE"
+                method: "DELETE",
+
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
             }
         );
 
@@ -505,17 +465,15 @@ transactionList.addEventListener("click", async function(event) {
         console.error("Delete transaction error:", error);
         alert("Server connection failed.");
     }
-
 });
+
 
 // ======================================
 // 12. FILTER TRANSACTIONS
 // ======================================
 
 filterType.addEventListener("change", function() {
-
     displayTransactions();
-
 });
 
 
@@ -525,30 +483,21 @@ filterType.addEventListener("change", function() {
 
 document.getElementById("openModal")
     .addEventListener("click", function() {
-
         modal.classList.add("show");
-
         setDefaultDate();
-
     });
 
 
 document.getElementById("closeModal")
     .addEventListener("click", function() {
-
         modal.classList.remove("show");
-
     });
 
 
 modal.addEventListener("click", function(event) {
-
     if (event.target === modal) {
-
         modal.classList.remove("show");
-
     }
-
 });
 
 
@@ -557,7 +506,6 @@ modal.addEventListener("click", function(event) {
 // ======================================
 
 function setDefaultDate() {
-
     const today = new Date();
 
     const localDate = new Date(
@@ -567,18 +515,17 @@ function setDefaultDate() {
 
     document.getElementById("transactionDate").value =
         localDate;
-
 }
+
 
 // ======================================
 // 15. FETCH INCOME AND BUDGET FROM DATABASE
 // ======================================
 
 async function loadFinancialData() {
+    const token = localStorage.getItem("token");
 
-    const userId = localStorage.getItem("userId");
-
-    if (!userId) {
+    if (!token) {
         window.location.href = "login.html";
         return;
     }
@@ -589,11 +536,21 @@ async function loadFinancialData() {
 
     try {
         const incomeResponse = await fetch(
-            `/api/income/${userId}/${month}/${year}`
+            `/api/income/${month}/${year}`,
+            {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
         );
 
         const budgetResponse = await fetch(
-            `/api/income/budget/${userId}/${month}/${year}`
+            `/api/income/budget/${month}/${year}`,
+            {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
         );
 
         if (!incomeResponse.ok || !budgetResponse.ok) {
@@ -603,35 +560,38 @@ async function loadFinancialData() {
         const incomeData = await incomeResponse.json();
         const budgetData = await budgetResponse.json();
 
-        // Update monthly budget variable
         monthlyBudget = Number(budgetData.amount) || 0;
 
-        // Store saved income from database
-databaseMonthlyIncome = Number(incomeData.amount) || 0;
+        databaseMonthlyIncome = Number(incomeData.amount) || 0;
 
-        // Update dashboard
         updateDashboard();
 
     } catch (error) {
         console.error("Financial data loading error:", error);
     }
 }
+
+
 // ======================================
 // 16. FETCH TRANSACTIONS FROM DATABASE
 // ======================================
 
 async function loadTransactions() {
+    const token = localStorage.getItem("token");
 
-    const userId = localStorage.getItem("userId");
-
-    if (!userId) {
+    if (!token) {
         window.location.href = "login.html";
         return;
     }
 
     try {
         const response = await fetch(
-            `/api/transactions/${userId}`
+            "/api/transactions/",
+            {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            }
         );
 
         if (!response.ok) {
@@ -658,14 +618,13 @@ async function loadTransactions() {
     }
 }
 
+
 // ======================================
-// 15. INITIALIZE APPLICATION
+// 17. INITIALIZE APPLICATION
 // ======================================
 
 updateDashboard();
-
 displayTransactions();
-
 setDefaultDate();
 
 console.log("PennyTrack dashboard is running!");
@@ -676,6 +635,7 @@ const welcomeUser = document.getElementById("welcomeUser");
 if (welcomeUser && userName) {
     welcomeUser.textContent = "Welcome, " + userName + "!";
 }
+
 const logoutBtn = document.getElementById("logoutBtn");
 
 if (logoutBtn) {
@@ -684,5 +644,6 @@ if (logoutBtn) {
         window.location.href = "login.html";
     });
 }
+
 loadFinancialData();
 loadTransactions();
