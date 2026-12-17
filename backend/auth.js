@@ -1,16 +1,12 @@
 
 const express = require("express");
 const bcrypt = require("bcryptjs");
-const db = require("./database");
 const jwt = require("jsonwebtoken");
+const { db } = require("./database");
 
 const router = express.Router();
 
-
-// ======================================
-// 1. USER REGISTRATION
-// ======================================
-
+// USER REGISTRATION
 router.post("/register", async (req, res) => {
     try {
         const { name, email, password } = req.body;
@@ -29,30 +25,25 @@ router.post("/register", async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        db.run(
-            "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
-            [name.trim(), email.trim().toLowerCase(), hashedPassword],
-            function(error) {
-                if (error) {
-                    if (error.message.includes("UNIQUE")) {
-                        return res.status(409).json({
-                            message: "Email already registered"
-                        });
-                    }
-
-                    return res.status(500).json({
-                        message: "Registration failed"
-                    });
-                }
-
-                res.status(201).json({
-                    message: "Registration successful!",
-                    userId: this.lastID
-                });
-            }
+        const result = await db.query(
+            `INSERT INTO users (name, email, password)
+             VALUES ($1, $2, $3)
+             RETURNING id`,
+            [name.trim(), email.trim().toLowerCase(), hashedPassword]
         );
 
+        res.status(201).json({
+            message: "Registration successful!",
+            userId: result.rows[0].id
+        });
+
     } catch (error) {
+        if (error.code === "23505") {
+            return res.status(409).json({
+                message: "Email already registered"
+            });
+        }
+
         console.error("Registration error:", error.message);
 
         res.status(500).json({
@@ -61,95 +52,70 @@ router.post("/register", async (req, res) => {
     }
 });
 
+// USER LOGIN
+router.post("/login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
 
-// ======================================
-// 2. USER LOGIN
-// ======================================
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Please enter email and password"
+            });
+        }
 
-router.post("/login", (req, res) => {
-    const { email, password } = req.body;
+        const result = await db.query(
+            "SELECT * FROM users WHERE email = $1",
+            [email.trim().toLowerCase()]
+        );
 
-    if (!email || !password) {
-        return res.status(400).json({
-            message: "Please enter email and password"
+        const user = result.rows[0];
+
+        if (!user) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        const isPasswordCorrect = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isPasswordCorrect) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        const token = jwt.sign(
+            { userId: user.id },
+            process.env.JWT_SECRET,
+            { expiresIn: "1d" }
+        );
+
+        const incomeResult = await db.query(
+            `SELECT id FROM incomes
+             WHERE user_id = $1
+             LIMIT 1`,
+            [user.id]
+        );
+
+        res.json({
+            message: "Login successful!",
+            token,
+            userId: user.id,
+            name: user.name,
+            email: user.email,
+            setupCompleted: incomeResult.rows.length > 0
+        });
+
+    } catch (error) {
+        console.error("Login error:", error.message);
+
+        res.status(500).json({
+            message: "Login failed"
         });
     }
-
-    db.get(
-        "SELECT * FROM users WHERE email = ?",
-        [email.trim().toLowerCase()],
-        async (error, user) => {
-
-            if (error) {
-                return res.status(500).json({
-                    message: "Login failed"
-                });
-            }
-
-            if (!user) {
-                return res.status(401).json({
-                    message: "Invalid email or password"
-                });
-            }
-
-            try {
-                const isPasswordCorrect = await bcrypt.compare(
-                    password,
-                    user.password
-                );
-
-                if (!isPasswordCorrect) {
-                    return res.status(401).json({
-                        message: "Invalid email or password"
-                    });
-                }
-
-                const token = jwt.sign(
-                    { userId: user.id },
-                    process.env.JWT_SECRET,
-                    { expiresIn: "1d" }
-                );
-
-                // Check whether user has saved income settings before
-                db.get(
-                    `SELECT id FROM incomes
-                     WHERE user_id = ?
-                     LIMIT 1`,
-                    [user.id],
-                    (incomeError, savedIncome) => {
-
-                        if (incomeError) {
-                            console.error(
-                                "Setup status error:",
-                                incomeError.message
-                            );
-
-                            return res.status(500).json({
-                                message: "Unable to check account setup"
-                            });
-                        }
-
-                        res.json({
-                            message: "Login successful!",
-                            token: token,
-                            userId: user.id,
-                            name: user.name,
-                            email: user.email,
-                            setupCompleted: Boolean(savedIncome)
-                        });
-                    }
-                );
-
-            } catch (error) {
-                console.error("Login error:", error.message);
-
-                return res.status(500).json({
-                    message: "Login failed"
-                });
-            }
-        }
-    );
 });
-
 
 module.exports = router;

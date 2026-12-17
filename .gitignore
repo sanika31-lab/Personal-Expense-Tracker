@@ -5,3 +5,4 @@ backend/.env
 backend/expense_tracker.db
 backend/server-error.txt
 backend/server-log.txt
+expense_tracker-backup.db

@@ -6,6 +6,7 @@ const path = require("path");
 const authRoutes = require("./auth");
 const incomeRoutes = require("./income");
 const transactionRoutes = require("./transactions");
+const { initializeDatabase } = require("./database");
 
 const app = express();
 const frontendPath = path.join(__dirname, "..");
@@ -19,10 +20,8 @@ app.use((req, res, next) => {
 
 // API routes
 app.use("/api/auth", authRoutes);
-
 app.use("/api/income", incomeRoutes);
 app.use("/api/transactions", transactionRoutes);
-
 
 // Frontend pages
 app.get("/", (req, res) => {
@@ -44,8 +43,15 @@ app.get("/index.html", (req, res) => {
 // Frontend files
 app.use(express.static(frontendPath));
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+initializeDatabase()
+    .then(() => {
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error("Server startup failed:", error);
+        process.exit(1);
+    });
